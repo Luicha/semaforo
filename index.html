@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Centenario &amp; Sarmiento — Live Traffic Lights</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-signal" aria-hidden="true">
+          <span class="mini-dot red"></span>
+          <span class="mini-dot green"></span>
+        </div>
+        <div>
+          <h1>Centenario &amp; Sarmiento</h1>
+          <p class="subtitle">Live two-way intersection &middot; 20s per direction &middot; Counter-clockwise</p>
+        </div>
+      </div>
+
+      <div class="clock-cluster">
+        <div class="mode-pill" id="modePill">
+          <span class="live-dot" id="liveDot"></span>
+          <span id="modeLabel">LIVE</span>
+        </div>
+        <div class="clock-readout" id="clockReadout" aria-live="off">--:--:--</div>
+        <div class="date-readout" id="dateReadout">---</div>
+      </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="main-grid">
+      <!-- Left: Visual Top-Down Intersection -->
+      <section class="panel map-panel" aria-label="Interactive intersection map">
+        <div class="panel-header">
+          <div>
+            <h2>Intersection View</h2>
+            <p class="panel-caption">Green phase rotates counter-clockwise every 20 seconds</p>
+          </div>
+          <div class="rotation-badge" title="Counter-clockwise order">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+            <span>Counter-clockwise</span>
+          </div>
+        </div>
+
+        <div class="intersection-stage">
+          <svg id="intersectionSvg" class="intersection-svg" viewBox="0 0 560 560" role="img" aria-label="Top-down map of Centenario and Sarmiento intersection showing live traffic lights">
+            <defs>
+              <!-- Glow filters -->
+              <filter id="glowGreen" x="-60%" y="-60%" width="220%" height="220%">
+                <feGaussianBlur stdDeviation="5" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+              <filter id="glowRed" x="-60%" y="-60%" width="220%" height="220%">
+                <feGaussianBlur stdDeviation="4" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+              <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+                <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#020617" flood-opacity="0.45" />
+              </filter>
+
+              <!-- Lane glow gradients -->
+              <linearGradient id="gradSN" x1="0" y1="1" x2="0" y2="0">
+                <stop offset="0%" stop-color="#22c55e" stop-opacity="0.03" />
+                <stop offset="40%" stop-color="#22c55e" stop-opacity="0.22" />
+                <stop offset="75%" stop-color="#22c55e" stop-opacity="0.26" />
+                <stop offset="100%" stop-color="#22c55e" stop-opacity="0.05" />
+              </linearGradient>
+              <linearGradient id="gradNS" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#22c55e" stop-opacity="0.03" />
+                <stop offset="40%" stop-color="#22c55e" stop-opacity="0.22" />
+                <stop offset="75%" stop-color="#22c55e" stop-opacity="0.26" />
+                <stop offset="100%" stop-color="#22c55e" stop-opacity="0.05" />
+              </linearGradient>
+              <linearGradient id="gradEW" x1="1" y1="0" x2="0" y2="0">
+                <stop offset="0%" stop-color="#22c55e" stop-opacity="0.03" />
+                <stop offset="40%" stop-color="#22c55e" stop-opacity="0.22" />
+                <stop offset="75%" stop-color="#22c55e" stop-opacity="0.26" />
+                <stop offset="100%" stop-color="#22c55e" stop-opacity="0.05" />
+              </linearGradient>
+              <linearGradient id="gradWE" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#22c55e" stop-opacity="0.03" />
+                <stop offset="40%" stop-color="#22c55e" stop-opacity="0.22" />
+                <stop offset="75%" stop-color="#22c55e" stop-opacity="0.26" />
+                <stop offset="100%" stop-color="#22c55e" stop-opacity="0.05" />
+              </linearGradient>
+            </defs>
+
+            <!-- City Blocks / Sidewalk Background -->
+            <rect x="0" y="0" width="560" height="560" rx="22" class="map-ground" />
+
+            <!-- Subtle city-block architectural grid lines on corners -->
+            <g class="block-patches">
+              <rect x="14" y="14" width="186" height="186" rx="16" class="city-block" />
+              <rect x="360" y="14" width="186" height="186" rx="16" class="city-block" />
+              <rect x="14" y="360" width="186" height="186" rx="16" class="city-block" />
+              <rect x="360" y="360" width="186" height="186" rx="16" class="city-block" />
+            </g>
+
+            <!-- Asphalt Roads -->
+            <!-- Vertical: Sarmiento (x: 212..348) -->
+            <rect x="212" y="0" width="136" height="560" class="road-surface" />
+            <!-- Horizontal: Centenario (y: 212..348) -->
+            <rect x="0" y="212" width="560" height="136" class="road-surface" />
+
+            <!-- Curb edges -->
+            <g class="road-curbs" fill="none" stroke-width="2">
+              <path d="M 212 0 V 192 Q 212 212 192 212 H 0" />
+              <path d="M 348 0 V 192 Q 348 212 368 212 H 560" />
+              <path d="M 212 560 V 368 Q 212 348 192 348 H 0" />
+              <path d="M 348 560 V 368 Q 348 348 368 348 H 560" />
+            </g>
+
+            <!-- Double Yellow Centerlines (Two-Way Streets) -->
+            <g class="centerlines">
+              <!-- Sarmiento North arm -->
+              <line x1="278" y1="0" x2="278" y2="164" />
+              <line x1="282" y1="0" x2="282" y2="164" />
+              <!-- Sarmiento South arm -->
+              <line x1="278" y1="396" x2="278" y2="560" />
+              <line x1="282" y1="396" x2="282" y2="560" />
+              <!-- Centenario West arm -->
+              <line x1="0" y1="278" x2="164" y2="278" />
+              <line x1="0" y1="282" x2="164" y2="282" />
+              <!-- Centenario East arm -->
+              <line x1="396" y1="278" x2="560" y2="278" />
+              <line x1="396" y1="282" x2="560" y2="282" />
+            </g>
+
+            <!-- Crosswalks -->
+            <g class="crosswalks">
+              <!-- North crosswalk -->
+              <rect x="220" y="174" width="12" height="24" rx="2" />
+              <rect x="240" y="174" width="12" height="24" rx="2" />
+              <rect x="260" y="174" width="12" height="24" rx="2" />
+              <rect x="288" y="174" width="12" height="24" rx="2" />
+              <rect x="308" y="174" width="12" height="24" rx="2" />
+              <rect x="328" y="174" width="12" height="24" rx="2" />
+
+              <!-- South crosswalk -->
+              <rect x="220" y="362" width="12" height="24" rx="2" />
+              <rect x="240" y="362" width="12" height="24" rx="2" />
+              <rect x="260" y="362" width="12" height="24" rx="2" />
+              <rect x="288" y="362" width="12" height="24" rx="2" />
+              <rect x="308" y="362" width="12" height="24" rx="2" />
+              <rect x="328" y="362" width="12" height="24" rx="2" />
+
+              <!-- West crosswalk -->
+              <rect x="174" y="220" width="24" height="12" rx="2" />
+              <rect x="174" y="240" width="24" height="12" rx="2" />
+              <rect x="174" y="260" width="24" height="12" rx="2" />
+              <rect x="174" y="288" width="24" height="12" rx="2" />
+              <rect x="174" y="308" width="24" height="12" rx="2" />
+              <rect x="174" y="328" width="24" height="12" rx="2" />
+
+              <!-- East crosswalk -->
+              <rect x="362" y="220" width="24" height="12" rx="2" />
+              <rect x="362" y="240" width="24" height="12" rx="2" />
+              <rect x="362" y="260" width="24" height="12" rx="2" />
+              <rect x="362" y="288" width="24" height="12" rx="2" />
+              <rect x="362" y="308" width="24" height="12" rx="2" />
+              <rect x="362" y="328" width="24" height="12" rx="2" />
+            </g>
+
+            <!-- Active Lane Highlights & Animated Flow Arrows (one group per phase) -->
+            <!-- Phase 0: Sarmiento South -> North (x: 282..346, going UP) -->
+            <g class="lane-flow" id="flow-0">
+              <rect x="284" y="0" width="60" height="560" fill="url(#gradSN)" class="lane-glow" />
+              <g class="flow-chevrons flow-up" stroke="#4ade80" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowGreen)">
+                <path d="M 304 470 L 314 458 L 324 470" />
+                <path d="M 304 375 L 314 363 L 324 375" />
+                <path d="M 304 285 L 314 273 L 324 285" />
+                <path d="M 304 195 L 314 183 L 324 195" />
+                <path d="M 304 105 L 314 93 L 324 105" />
+              </g>
+            </g>
+
+            <!-- Phase 1: Centenario East -> West (y: 214..278, going LEFT) -->
+            <g class="lane-flow" id="flow-1">
+              <rect x="0" y="216" width="560" height="60" fill="url(#gradEW)" class="lane-glow" />
+              <g class="flow-chevrons flow-left" stroke="#4ade80" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowGreen)">
+                <path d="M 470 236 L 458 246 L 470 256" />
+                <path d="M 375 236 L 363 246 L 375 256" />
+                <path d="M 285 236 L 273 246 L 285 256" />
+                <path d="M 195 236 L 183 246 L 195 256" />
+                <path d="M 105 236 L 93 246 L 105 256" />
+              </g>
+            </g>
+
+            <!-- Phase 2: Sarmiento North -> South (x: 214..278, going DOWN) -->
+            <g class="lane-flow" id="flow-2">
+              <rect x="216" y="0" width="60" height="560" fill="url(#gradNS)" class="lane-glow" />
+              <g class="flow-chevrons flow-down" stroke="#4ade80" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowGreen)">
+                <path d="M 236 90 L 246 102 L 256 90" />
+                <path d="M 236 185 L 246 197 L 256 185" />
+                <path d="M 236 275 L 246 287 L 256 275" />
+                <path d="M 236 365 L 246 377 L 256 365" />
+                <path d="M 236 455 L 246 467 L 256 455" />
+              </g>
+            </g>
+
+            <!-- Phase 3: Centenario West -> East (y: 282..346, going RIGHT) -->
+            <g class="lane-flow" id="flow-3">
+              <rect x="0" y="284" width="560" height="60" fill="url(#gradWE)" class="lane-glow" />
+              <g class="flow-chevrons flow-right" stroke="#4ade80" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowGreen)">
+                <path d="M 90 304 L 102 314 L 90 324" />
+                <path d="M 185 304 L 197 314 L 185 324" />
+                <path d="M 275 304 L 287 314 L 275 324" />
+                <path d="M 365 304 L 377 314 L 365 324" />
+                <path d="M 455 304 L 467 314 L 455 324" />
+              </g>
+            </g>
+
+            <!-- Static subtle painted lane direction arrows (always visible) -->
+            <g class="painted-arrows" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <!-- S -> N (bottom right lane) -->
+              <path d="M 314 446 V 418 M 307 426 L 314 418 L 321 426" />
+              <!-- E -> W (right top lane) -->
+              <path d="M 446 246 H 418 M 426 239 L 418 246 L 426 253" />
+              <!-- N -> S (top left lane) -->
+              <path d="M 246 114 V 142 M 239 134 L 246 142 L 253 134" />
+              <!-- W -> E (left bottom lane) -->
+              <path d="M 114 314 H 142 M 134 307 L 142 314 L 134 321" />
+            </g>
+
+            <!-- Stop Bars (turn green when active, red when stopped) -->
+            <line id="stopbar-0" x1="286" y1="396" x2="342" y2="396" class="stop-bar" />
+            <line id="stopbar-1" x1="396" y1="218" x2="396" y2="274" class="stop-bar" />
+            <line id="stopbar-2" x1="218" y1="164" x2="274" y2="164" class="stop-bar" />
+            <line id="stopbar-3" x1="164" y1="286" x2="164" y2="342" class="stop-bar" />
+
+            <!-- Subtle Center Counter-Clockwise Ring -->
+            <g class="ccw-hub" transform="translate(280, 280)">
+              <circle r="28" class="hub-bg" />
+              <!-- 4 quadrant arcs showing counter-clockwise order -->
+              <!-- Phase 0 (BR -> TR): bottom-right arc -->
+              <path id="arc-0" d="M 19.8 19.8 A 28 28 0 0 0 19.8 -19.8" class="hub-arc" />
+              <!-- Phase 1 (TR -> TL): top arc -->
+              <path id="arc-1" d="M 19.8 -19.8 A 28 28 0 0 0 -19.8 -19.8" class="hub-arc" />
+              <!-- Phase 2 (TL -> BL): left arc -->
+              <path id="arc-2" d="M -19.8 -19.8 A 28 28 0 0 0 -19.8 19.8" class="hub-arc" />
+              <!-- Phase 3 (BL -> BR): bottom arc -->
+              <path id="arc-3" d="M -19.8 19.8 A 28 28 0 0 0 19.8 19.8" class="hub-arc" />
+              <text y="5" text-anchor="middle" class="hub-countdown" id="hubCountdown">20s</text>
+            </g>
+
+            <!-- Street Name Shields & Compass Points -->
+            <g class="street-labels">
+              <!-- Sarmiento North -->
+              <rect x="234" y="42" width="92" height="22" rx="11" class="street-pill" />
+              <text x="280" y="57" text-anchor="middle" class="street-pill-text">SARMIENTO</text>
+
+              <!-- Sarmiento South -->
+              <rect x="234" y="496" width="92" height="22" rx="11" class="street-pill" />
+              <text x="280" y="511" text-anchor="middle" class="street-pill-text">SARMIENTO</text>
+
+              <!-- Centenario West -->
+              <rect x="40" y="182" width="98" height="22" rx="11" class="street-pill" />
+              <text x="89" y="197" text-anchor="middle" class="street-pill-text">CENTENARIO</text>
+
+              <!-- Centenario East -->
+              <rect x="422" y="356" width="98" height="22" rx="11" class="street-pill" />
+              <text x="471" y="371" text-anchor="middle" class="street-pill-text">CENTENARIO</text>
+
+              <!-- Compass Letters -->
+              <g class="compass">
+                <circle cx="280" cy="20" r="12" class="compass-bg" />
+                <text x="280" y="24" text-anchor="middle" class="compass-text">N</text>
+
+                <circle cx="280" cy="540" r="12" class="compass-bg" />
+                <text x="280" y="544" text-anchor="middle" class="compass-text">S</text>
+
+                <circle cx="20" cy="280" r="12" class="compass-bg" />
+                <text x="20" y="284" text-anchor="middle" class="compass-text">W</text>
+
+                <circle cx="540" cy="280" r="12" class="compass-bg" />
+                <text x="540" y="284" text-anchor="middle" class="compass-text">E</text>
+              </g>
+            </g>
+
+            <!-- Connector lines from signal pods to stop bars -->
+            <g class="pod-connectors">
+              <path id="conn-0" d="M 384 440 L 352 402" />
+              <path id="conn-1" d="M 416 150 L 396 208" />
+              <path id="conn-2" d="M 176 120 L 208 158" />
+              <path id="conn-3" d="M 144 410 L 164 352" />
+            </g>
+
+            <!-- 4 Signal Pods (placed in counter-clockwise quadrants: BR -> TR -> TL -> BL) -->
+            <!-- Phase 0: Sarmiento South -> North (Bottom-Right) -->
+            <g class="signal-pod" id="pod-0" transform="translate(382, 412)" filter="url(#softShadow)">
+              <rect width="158" height="114" rx="14" class="pod-card" />
+              <!-- Traffic light housing -->
+              <rect x="12" y="14" width="28" height="58" rx="14" class="light-housing" />
+              <circle cx="26" cy="30" r="8.5" class="bulb bulb-red" />
+              <circle cx="26" cy="56" r="8.5" class="bulb bulb-green" />
+              <!-- Text details -->
+              <text x="50" y="28" class="pod-order">1 &middot; SARMIENTO</text>
+              <text x="50" y="48" class="pod-dir">South &#8594; North</text>
+              <rect x="50" y="58" width="96" height="22" rx="6" class="pod-status-bg" />
+              <text x="98" y="73" text-anchor="middle" class="pod-status-text" id="pod-status-0">RED</text>
+              <!-- Bottom timer bar -->
+              <rect x="12" y="92" width="134" height="6" rx="3" class="pod-bar-track" />
+              <rect x="12" y="92" width="134" height="6" rx="3" class="pod-bar-fill" id="pod-bar-0" />
+            </g>
+
+            <!-- Phase 1: Centenario East -> West (Top-Right) -->
+            <g class="signal-pod" id="pod-1" transform="translate(382, 34)" filter="url(#softShadow)">
+              <rect width="158" height="114" rx="14" class="pod-card" />
+              <rect x="12" y="14" width="28" height="58" rx="14" class="light-housing" />
+              <circle cx="26" cy="30" r="8.5" class="bulb bulb-red" />
+              <circle cx="26" cy="56" r="8.5" class="bulb bulb-green" />
+              <text x="50" y="28" class="pod-order">2 &middot; CENTENARIO</text>
+              <text x="50" y="48" class="pod-dir">East &#8594; West</text>
+              <rect x="50" y="58" width="96" height="22" rx="6" class="pod-status-bg" />
+              <text x="98" y="73" text-anchor="middle" class="pod-status-text" id="pod-status-1">RED</text>
+              <rect x="12" y="92" width="134" height="6" rx="3" class="pod-bar-track" />
+              <rect x="12" y="92" width="134" height="6" rx="3" class="pod-bar-fill" id="pod-bar-1" />
+            </g>
+
+            <!-- Phase 2: Sarmiento North -> South (Top-Left) -->
+            <g class="signal-pod" id="pod-2" transform="translate(20, 34)" filter="url(#softShadow)">
+              <rect width="158" height="114" rx="14" class="pod-card" />
+              <rect x="12" y="14" width="28" height="58" rx="14" class="light-housing" />
+              <circle cx="26" cy="30" r="8.5" class="bulb bulb-red" />
+              <circle cx="26" cy="56" r="8.5" class="bulb bulb-green" />
+              <text x="50" y="28" class="pod-order">3 &middot; SARMIENTO</text>
+              <text x="50" y="48" class="pod-dir">North &#8594; South</text>
+              <rect x="50" y="58" width="96" height="22" rx="6" class="pod-status-bg" />
+              <text x="98" y="73" text-anchor="middle" class="pod-status-text" id="pod-status-2">RED</text>
+              <rect x="12" y="92" width="134" height="6" rx="3" class="pod-bar-track" />
+              <rect x="12" y="92" width="134" height="6" rx="3" class="pod-bar-fill" id="pod-bar-2" />
+            </g>
+
+            <!-- Phase 3: Centenario West -> East (Bottom-Left) -->
+            <g class="signal-pod" id="pod-3" transform="translate(20, 412)" filter="url(#softShadow)">
+              <rect width="158" height="114" rx="14" class="pod-card" />
+              <rect x="12" y="14" width="28" height="58" rx="14" class="light-housing" />
+              <circle cx="26" cy="30" r="8.5" class="bulb bulb-red" />
+              <circle cx="26" cy="56" r="8.5" class="bulb bulb-green" />
+              <text x="50" y="28" class="pod-order">4 &middot; CENTENARIO</text>
+              <text x="50" y="48" class="pod-dir">West &#8594; East</text>
+              <rect x="50" y="58" width="96" height="22" rx="6" class="pod-status-bg" />
+              <text x="98" y="73" text-anchor="middle" class="pod-status-text" id="pod-status-3">RED</text>
+              <rect x="12" y="92" width="134" height="6" rx="3" class="pod-bar-track" />
+              <rect x="12" y="92" width="134" height="6" rx="3" class="pod-bar-fill" id="pod-bar-3" />
+            </g>
+          </svg>
+        </div>
+      </section>
+
+      <!-- Right: Clear Readout, All 4 Signals, Cycle Timeline -->
+      <aside class="side-column">
+        <!-- Hero Active Signal Card -->
+        <section class="panel hero-panel" aria-live="polite">
+          <div class="hero-top">
+            <span class="hero-badge">
+              <span class="hero-badge-dot"></span>
+              CURRENTLY GREEN
+            </span>
+            <span class="hero-phase-num" id="heroPhaseNum">Phase 1 of 4</span>
+          </div>
+
+          <div class="hero-main">
+            <div class="hero-street-block">
+              <div class="hero-street" id="heroStreet">Sarmiento</div>
+              <div class="hero-direction" id="heroDirection">
+                <span class="dir-icon" id="heroArrow" aria-hidden="true">&#8593;</span>
+                <span id="heroDirText">South to North</span>
+              </div>
+            </div>
+
+            <div class="hero-timer">
+              <div class="timer-value" id="heroCountdown">20<span class="timer-unit">s</span></div>
+              <div class="timer-label">remaining</div>
+            </div>
+          </div>
+
+          <div class="hero-progress-track" aria-hidden="true">
+            <div class="hero-progress-fill" id="heroProgressFill"></div>
+          </div>
+
+          <div class="hero-next">
+            <span class="next-label">Up next</span>
+            <span class="next-value" id="heroNext">Centenario &middot; East &#8594; West</span>
+          </div>
+        </section>
+
+        <!-- All 4 Lights Status List -->
+        <section class="panel signals-panel" aria-label="All four traffic lights">
+          <div class="panel-header compact">
+            <h2>All Traffic Lights</h2>
+            <span class="cycle-tag">80s full cycle</span>
+          </div>
+
+          <ul class="signal-list" id="signalList">
+            <li class="signal-row" data-phase="0">
+              <div class="row-lamp" aria-hidden="true">
+                <span class="lamp-dot"></span>
+              </div>
+              <div class="row-info">
+                <div class="row-title">
+                  <span class="row-step">1</span>
+                  <strong>Sarmiento</strong>
+                </div>
+                <div class="row-sub">South &#8594; North</div>
+              </div>
+              <div class="row-state">
+                <span class="state-pill" id="row-pill-0">RED</span>
+                <span class="state-meta" id="row-meta-0">Green in --s</span>
+              </div>
+            </li>
+
+            <li class="signal-row" data-phase="1">
+              <div class="row-lamp" aria-hidden="true">
+                <span class="lamp-dot"></span>
+              </div>
+              <div class="row-info">
+                <div class="row-title">
+                  <span class="row-step">2</span>
+                  <strong>Centenario</strong>
+                </div>
+                <div class="row-sub">East &#8594; West</div>
+              </div>
+              <div class="row-state">
+                <span class="state-pill" id="row-pill-1">RED</span>
+                <span class="state-meta" id="row-meta-1">Green in --s</span>
+              </div>
+            </li>
+
+            <li class="signal-row" data-phase="2">
+              <div class="row-lamp" aria-hidden="true">
+                <span class="lamp-dot"></span>
+              </div>
+              <div class="row-info">
+                <div class="row-title">
+                  <span class="row-step">3</span>
+                  <strong>Sarmiento</strong>
+                </div>
+                <div class="row-sub">North &#8594; South</div>
+              </div>
+              <div class="row-state">
+                <span class="state-pill" id="row-pill-2">RED</span>
+                <span class="state-meta" id="row-meta-2">Green in --s</span>
+              </div>
+            </li>
+
+            <li class="signal-row" data-phase="3">
+              <div class="row-lamp" aria-hidden="true">
+                <span class="lamp-dot"></span>
+              </div>
+              <div class="row-info">
+                <div class="row-title">
+                  <span class="row-step">4</span>
+                  <strong>Centenario</strong>
+                </div>
+                <div class="row-sub">West &#8594; East</div>
+              </div>
+              <div class="row-state">
+                <span class="state-pill" id="row-pill-3">RED</span>
+                <span class="state-meta" id="row-meta-3">Green in --s</span>
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        <!-- 80-Second Cycle Timeline -->
+        <section class="panel timeline-panel" aria-label="80-second cycle timeline">
+          <div class="panel-header compact">
+            <h2>Cycle Timeline</h2>
+            <span class="cycle-tag" id="cycleSecondTag">0s / 80s</span>
+          </div>
+
+          <div class="timeline-track">
+            <div class="timeline-segments">
+              <div class="timeline-seg" data-phase="0">
+                <span class="seg-dir">S &#8594; N</span>
+                <span class="seg-range">0–20s</span>
+              </div>
+              <div class="timeline-seg" data-phase="1">
+                <span class="seg-dir">E &#8594; W</span>
+                <span class="seg-range">20–40s</span>
+              </div>
+              <div class="timeline-seg" data-phase="2">
+                <span class="seg-dir">N &#8594; S</span>
+                <span class="seg-range">40–60s</span>
+              </div>
+              <div class="timeline-seg" data-phase="3">
+                <span class="seg-dir">W &#8594; E</span>
+                <span class="seg-range">60–80s</span>
+              </div>
+            </div>
+            <div class="timeline-playhead" id="timelinePlayhead" aria-hidden="true"></div>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <!-- Footer & Optional Time Simulator -->
+    <footer class="footer-bar">
+      <div class="anchor-info">
+        <span class="anchor-dot" aria-hidden="true"></span>
+        <span>Reference anchor: <strong>Sarmiento (S &#8594; N)</strong> green on <strong>17/12 at 18:00:00</strong> (20s per green phase)</span>
+      </div>
+
+      <div class="sim-controls">
+        <label class="sim-label" for="previewTimeInput">Preview time:</label>
+        <input type="time" id="previewTimeInput" step="1" class="time-input" aria-label="Preview a specific time of day" />
+        <button type="button" class="btn btn-ghost" id="btnAnchor" title="Jump to reference time 18:00:00">18:00:00</button>
+        <button type="button" class="btn btn-ghost" id="btnStep" title="Advance preview by 20 seconds">+20s</button>
+        <button type="button" class="btn btn-primary" id="btnLive" disabled>Back to Live</button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
