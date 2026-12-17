@@ -43,17 +43,19 @@ const PHASES = [
 const CYCLE_DURATION_MS = PHASES.length * PHASE_DURATION_MS; // 80,000 ms
 const RED_DURATION_MS = CYCLE_DURATION_MS - PHASE_DURATION_MS; // 60,000 ms
 
-// Reference anchor: Sarmiento (South -> North) green on 17/12/2026 at 18:00:00 local time
-const ANCHOR_DATE = new Date(2026, 11, 17, 18, 0, 0, 0);
+// Reference anchor: Sarmiento (North -> South) green on 17/12/2026 at 11:51:00 local time
+const ANCHOR_DATE = new Date(2026, 11, 17, 11, 51, 0, 0);
 const ANCHOR_MS = ANCHOR_DATE.getTime();
+const ANCHOR_PHASE_INDEX = 2; // Phase 2: Sarmiento North -> South
 
 /**
  * Compute exact traffic light cycle state for a given Date.
  */
 function getCycleState(date) {
   const diffMs = date.getTime() - ANCHOR_MS;
+  const shiftedMs = diffMs + ANCHOR_PHASE_INDEX * PHASE_DURATION_MS;
   const cycleElapsedMs =
-    ((diffMs % CYCLE_DURATION_MS) + CYCLE_DURATION_MS) % CYCLE_DURATION_MS;
+    ((shiftedMs % CYCLE_DURATION_MS) + CYCLE_DURATION_MS) % CYCLE_DURATION_MS;
 
   const activeIndex = Math.floor(cycleElapsedMs / PHASE_DURATION_MS);
   const phaseElapsedMs = cycleElapsedMs - activeIndex * PHASE_DURATION_MS;
@@ -258,7 +260,7 @@ if (typeof document !== "undefined") {
 
   els.btnAnchor.addEventListener("click", () => {
     previewOffsetMs = ANCHOR_MS - Date.now();
-    els.previewTimeInput.value = "18:00:00";
+    els.previewTimeInput.value = "11:51:00";
     lastSecondKey = "";
     updateModeControls();
   });
@@ -291,6 +293,7 @@ if (typeof module !== "undefined" && module.exports) {
     PHASE_DURATION_MS,
     CYCLE_DURATION_MS,
     ANCHOR_DATE,
+    ANCHOR_PHASE_INDEX,
     getCycleState,
   };
 }
