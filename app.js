@@ -43,7 +43,11 @@ const PHASES = [
 const CYCLE_DURATION_MS = PHASES.length * PHASE_DURATION_MS; // 80,000 ms
 const RED_DURATION_MS = CYCLE_DURATION_MS - PHASE_DURATION_MS; // 60,000 ms
 
+<<<<<<< HEAD
 // Reference anchor: Sarmiento (North -> South) green on 17/12/2026 at 11:51:00 local time
+=======
+// Reference anchor: Sarmiento (South -> North) green on 17/12/2026 at 18:00:00 local time
+>>>>>>> b4e7375ad819aad74e55fd61a16a7d49ab318b87
 const ANCHOR_DATE = new Date(2026, 11, 17, 11, 51, 0, 0);
 const ANCHOR_MS = ANCHOR_DATE.getTime();
 const ANCHOR_PHASE_INDEX = 2; // Phase 2: Sarmiento North -> South
